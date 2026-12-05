@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MyCraft</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Trebuchet MS',Arial,sans-serif;user-select:none;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:20;background:radial-gradient(circle at 50% 40%,rgba(70,100,60,.96),rgba(12,20,12,.99));color:#fff;padding:20px}
+.overlay.hidden{display:none}
+.overlay h1{font-size:44px;color:#c8e6a0;text-shadow:3px 3px 0 #22301a;letter-spacing:6px}
+.overlay h2{font-size:22px;color:#9fbf88;margin-bottom:6px}
+button{padding:12px 36px;font-size:17px;font-family:inherit;cursor:pointer;background:#6a8f4a;color:#fff;border:3px solid #1c2a14;border-radius:4px;text-shadow:1px 1px 0 #2a3a1a;transition:.15s;min-width:260px}
+button:hover{background:#7fa85a}
+button.danger{background:#a04030;border-color:#301008}
+button.danger:hover{background:#c05040}
+input[type=text]{padding:10px 14px;font-size:16px;border:2px solid #1c2a14;border-radius:4px;background:#222;color:#fff;width:min(320px,80vw);text-align:center}
+#crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:10;pointer-events:none;display:none}
+#crosshair:before,#crosshair:after{content:'';position:absolute;background:rgba(255,255,255,.85)}
+#crosshair:before{left:10px;top:0;width:2px;height:22px}
+#crosshair:after{top:10px;left:0;height:2px;width:22px}
+#hotbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:none;gap:4px;z-index:10}
+.slot{width:54px;height:54px;background:rgba(20,20,20,.7);border:3px solid #3a3a3a;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative}
+.slot.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.6)}
+.slot .cube{width:28px;height:28px;border-radius:2px;box-shadow:inset -5px -5px 0 rgba(0,0,0,.25),inset 5px 5px 0 rgba(255,255,255,.18)}
+.slot .num{position:absolute;top:1px;left:4px;font-size:10px;color:#ddd}
+#hint{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;text-shadow:1px 1px 3px #000;z-index:10;display:none;text-align:center;background:rgba(0,0,0,.4);padding:6px 14px;border-radius:4px}
+#stats{position:fixed;top:8px;left:8px;color:#fff;font-size:12px;text-shadow:1px 1px 2px #000;z-index:10;display:none;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:4px;font-family:monospace}
+#room-info{position:fixed;top:8px;right:8px;color:#fff;font-size:12px;z-index:10;display:none;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:4px;max-width:min(280px,50vw);word-break:break-all;font-family:monospace;cursor:pointer}
+#touch-controls{position:fixed;inset:0;display:none;z-index:9;pointer-events:none}
+#joystick-zone{position:absolute;left:0;bottom:0;width:50%;height:60%;pointer-events:auto}
+#look-zone{position:absolute;right:0;top:0;width:50%;height:100%;pointer-events:auto}
+#joystick{position:absolute;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);display:none;pointer-events:none;z-index:11}
+#joystick-knob{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.5);left:25px;top:25px;pointer-events:none}
+.touch-btn{position:absolute;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:20px;font-weight:bold;display:flex;align-items:center;justify-content:center;pointer-events:auto;text-shadow:1px 1px 2px #000;user-select:none}
+.touch-btn:active{background:rgba(255,255,255,.4)}
+#btn-jump{right:24px;bottom:140px}
+#btn-sneak{right:24px;bottom:70px;font-size:16px}
+#btn-break{right:100px;bottom:140px;font-size:16px}
+#btn-place{right:100px;bottom:70px;font-size:20px}
+#btn-inv{right:24px;top:70px;width:52px;height:52px;font-size:11px}
+#btn-pause{left:16px;top:16px;width:44px;height:44px;font-size:18px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 0;min-width:min(320px,80vw);color:#fff}
+.setting-row label{font-size:14px}
+.setting-row input[type=range]{width:140px}
+.setting-row .val{min-width:40px;text-align:right;font-family:monospace;color:#9fbf88}
+.is-mobile .slot{width:42px;height:42px;border-width:2px}
+.is-mobile .slot .cube{width:22px;height:22px}
+.is-mobile .slot .num{font-size:8px}
+.is-mobile #hotbar{bottom:8px;gap:2px}
+.is-mobile #hint{display:none!important}
+.is-mobile #room-info{font-size:10px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="crosshair"></div>
+<div id="hotbar"></div>
+<div id="hint"></div>
+<div id="stats"></div>
+<div id="room-info"></div>
+
+<div id="touch-controls">
+  <div id="joystick-zone"></div>
+  <div id="look-zone"></div>
+  <div id="joystick"><div id="joystick-knob"></div></div>
+  <div class="touch-btn" id="btn-jump">↑</div>
+  <div class="touch-btn" id="btn-sneak">⇩</div>
+  <div class="touch-btn" id="btn-break">⛏</div>
+  <div class="touch-btn" id="btn-place">⊕</div>
+  <div class="touch-btn" id="btn-inv">INV</div>
+  <div class="touch-btn" id="btn-pause">≡</div>
+</div>
+
+<div id="menu" class="overlay">
+  <h1>MYCRAFT</h1>
+  <div style="color:#9fbf88;font-size:12px;letter-spacing:3px;margin-top:-8px;margin-bottom:16px">INFINITE VOXEL WORLD</div>
+  <button id="btn-single">Играть одному</button>
+  <button id="btn-host">Создать игру (хост)</button>
+  <button id="btn-join">Подключиться к другу</button>
+  <button id="btn-settings-menu" style="background:#444">Настройки</button>
+</div>
+
+<div id="join-dialog" class="overlay hidden">
+  <h2>Подключиться к другу</h2>
+  <p style="color:#cfe0bd;font-size:13px;text-align:center;max-width:340px">Попросите друга-хоста нажать «Создать игру» и прислать вам его ID</p>
+  <input type="text" id="host-id-input" placeholder="Вставьте ID хоста">
+  <button id="btn-join-confirm">Подключиться</button>
+  <button id="btn-join-cancel" style="background:#444">Отмена</button>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <h2>Пауза</h2>
+  <button id="btn-resume">Продолжить</button>
+  <button id="btn-settings-pause" style="background:#444">Настройки</button>
+  <button id="btn-save" style="background:#444">Сохранить мир</button>
+  <button id="btn-menu" class="danger">Выйти в меню</button>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <h2>Настройки</h2>
+  <div class="setting-row">
+    <label>Дальность прорисовки</label>
+    <input type="range" id="set-rd" min="2" max="8" step="1" value="4">
+    <span class="val" id="val-rd">4</span>
+  </div>
+  <div class="setting-row">
+    <label>Угол обзора (FOV)</label>
+    <input type="range" id="set-fov" min="60" max="110" step="1" value="75">
+    <span class="val" id="val-fov">75</span>
+  </div>
+  <div class="setting-row">
+    <label>Чувствительность</label>
+    <input type="range" id="set-sens" min="0.5" max="3" step="0.1" value="1">
+    <span class="val" id="val-sens">1.0</span>
+  </div>
+  <button id="btn-settings-back">Назад</button>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
