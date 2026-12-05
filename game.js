@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 
 // ============================================================
+// НАСТРОЙКИ СЕТИ (ВАШ СЕРВЕР VERCEL)
+// ============================================================
+// ВНИМАНИЕ: Вставьте сюда ваш домен из Vercel БЕЗ https://
+const PEER_HOST = 'peerjs-server-vercel.vercel.app'; 
+
+// ============================================================
 // КОНСТАНТЫ
 // ============================================================
 const CHUNK_SIZE = 16;
@@ -466,7 +472,7 @@ function updateRemoteSteve(dt) {
 }
 
 // ============================================================
-// СЕТЬ (PeerJS)
+// СЕТЬ (PeerJS с вашим сервером Vercel)
 // ============================================================
 const net = {
   peer: null, conn: null, isHost: false, myId: null, mode: 'solo', syncTimer: null,
@@ -491,7 +497,15 @@ roomInfoEl.addEventListener('click', () => {
 function initHost() {
   net.isHost = true;
   net.mode = 'host';
-  net.peer = new Peer();
+  
+  net.peer = new Peer(undefined, {
+    host: PEER_HOST,
+    port: 443,
+    path: '/',
+    secure: true,
+    key: 'peerjs'
+  });
+
   net.peer.on('open', (id) => {
     net.myId = id;
     showRoomInfo('Ваш ID (нажмите, чтобы скопировать):\n' + id + '\n\nЖдём друга...');
@@ -510,7 +524,15 @@ function initHost() {
 function initClient(hostId) {
   net.isHost = false;
   net.mode = 'client';
-  net.peer = new Peer();
+  
+  net.peer = new Peer(undefined, {
+    host: PEER_HOST,
+    port: 443,
+    path: '/',
+    secure: true,
+    key: 'peerjs'
+  });
+
   net.peer.on('open', () => {
     net.conn = net.peer.connect(hostId);
     setupConnection();
